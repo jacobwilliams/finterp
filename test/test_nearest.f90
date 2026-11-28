@@ -23,7 +23,7 @@
 
     if (iflag/=0) then
         write(*,*) 'Error initializing 1D nearest neighbor interpolator. iflag=',iflag
-        stop 1
+        error stop 'nearest neighbor test failed: initialization error'
     end if
 
     ! compute max error at interpolation points
@@ -39,7 +39,7 @@
     ! check max error against tolerance
     write(*,*) '1D: max error:', errmax
     if (errmax >= tol) then
-        write(*,*)  ' ** test failed ** '
+        error stop ' ** test failed ** : 1D nearest neighbor max error exceeds tolerance'
     else
         write(*,*)  ' ** test passed ** '
     end if

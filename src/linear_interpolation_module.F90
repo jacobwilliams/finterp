@@ -453,7 +453,8 @@
     integer,intent(out)                   :: istat  !! `0`   : no problems,
                                                     !! `1`   : `x` is not strictly increasing,
                                                     !! `10`  : `x` is not equal to size(f,1),
-                                                    !! `100` : cannot use linear interpolation for only one point.
+                                                    !! `100` : cannot use linear interpolation for only one point,
+                                                    !! `200` : an abscissa vector is empty.
 
     call me%destroy()
 
@@ -490,7 +491,8 @@
                                                     !! `2`   : `y` is not strictly increasing,
                                                     !! `10`  : `x` is not equal to size(f,1),
                                                     !! `20`  : `y` is not equal to size(f,2),
-                                                    !! `100` : cannot use linear interpolation for only one point.
+                                                    !! `100` : cannot use linear interpolation for only one point,
+                                                    !! `200` : an abscissa vector is empty.
 
     call me%destroy()
 
@@ -532,7 +534,8 @@
                                                     !! `10`  : `x` is not equal to size(f,1),
                                                     !! `20`  : `y` is not equal to size(f,2),
                                                     !! `30`  : `z` is not equal to size(f,3),
-                                                    !! `100` : cannot use linear interpolation for only one point.
+                                                    !! `100` : cannot use linear interpolation for only one point,
+                                                    !! `200` : an abscissa vector is empty.
 
     call me%destroy()
 
@@ -579,7 +582,8 @@
                                                     !! `20`  : `y` is not equal to size(f,2),
                                                     !! `30`  : `z` is not equal to size(f,3),
                                                     !! `40`  : `q` is not equal to size(f,4),
-                                                    !! `100` : cannot use linear interpolation for only one point.
+                                                    !! `100` : cannot use linear interpolation for only one point,
+                                                    !! `200` : an abscissa vector is empty.
 
     call me%destroy()
 
@@ -631,7 +635,8 @@
                                                         !! `30`  : `z` is not equal to size(f,3),
                                                         !! `40`  : `q` is not equal to size(f,4),
                                                         !! `50`  : `r` is not equal to size(f,5),
-                                                        !! `100` : cannot use linear interpolation for only one point.
+                                                        !! `100` : cannot use linear interpolation for only one point,
+                                                        !! `200` : an abscissa vector is empty.
 
     call me%destroy()
 
@@ -688,7 +693,8 @@
                                                         !! `40`  : `q` is not equal to size(f,4),
                                                         !! `50`  : `r` is not equal to size(f,5),
                                                         !! `60`  : `s` is not equal to size(f,6),
-                                                        !! `100` : cannot use linear interpolation for only one point.
+                                                        !! `100` : cannot use linear interpolation for only one point,
+                                                        !! `200` : an abscissa vector is empty.
 
     call me%destroy()
 
@@ -1202,12 +1208,15 @@
 
     n = size(xt)
 
-    if (n==1) then
-        ! this is only allowed for nearest interpolation
-        if (present(inearest)) then
-            inearest = 1
-            return
-        end if
+    if (n<=1) then
+        ! a single point is only valid for nearest interpolation
+        ! (check_inputs rejects it for linear, and rejects empty arrays).
+        ! return in-range indices so callers never index out of bounds.
+        mflag  = 0
+        ileft  = 1
+        iright = 1
+        if (present(inearest)) inearest = 1
+        return
     end if
 
     ihi = ilo + 1
@@ -1588,9 +1597,29 @@
                                                         !! `4`   : `q` is not strictly increasing,
                                                         !! `5`   : `r` is not strictly increasing,
                                                         !! `6`   : `s` is not strictly increasing,
-                                                        !! `100` : cannot use linear interpolation for only one point.
+                                                        !! `100` : cannot use linear interpolation for only one point,
+                                                        !! `200` : an abscissa vector is empty.
+
+    logical :: linear  !! if this is a linear (not nearest) interpolator
 
     ierr = 0  ! initialize
+
+    select type (me)
+    class is (nearest_interp_1d)
+        linear = .false.
+    class is (nearest_interp_2d)
+        linear = .false.
+    class is (nearest_interp_3d)
+        linear = .false.
+    class is (nearest_interp_4d)
+        linear = .false.
+    class is (nearest_interp_5d)
+        linear = .false.
+    class is (nearest_interp_6d)
+        linear = .false.
+    class default
+        linear = .true.
+    end select
 
     if (present(x)) call check(x,1,ierr); if (ierr/=0) return
     if (present(y)) call check(y,2,ierr); if (ierr/=0) return
@@ -1598,20 +1627,6 @@
     if (present(q)) call check(q,4,ierr); if (ierr/=0) return
     if (present(r)) call check(r,5,ierr); if (ierr/=0) return
     if (present(s)) call check(s,6,ierr); if (ierr/=0) return
-
-    if (ierr == 0) then
-        select type (me)
-        class is (nearest_interp_1d)
-        class is (nearest_interp_2d)
-        class is (nearest_interp_3d)
-        class is (nearest_interp_4d)
-        class is (nearest_interp_5d)
-        class is (nearest_interp_6d)
-        class default
-            ! need at least two points for linear interpolation:
-            if (size(x)==1) ierr = 100
-        end select
-    end if
 
     contains
 !*****************************************************************************************
@@ -1628,6 +1643,17 @@
         integer :: n  !! size of the input `v` array
 
         n = size(v)
+
+        if (n==0) then
+            ierr = 200  ! empty array
+            return
+        end if
+
+        if (linear .and. n==1) then
+            ierr = 100  ! need at least two points for linear interpolation
+            return
+        end if
+
         do i=2,n
             if (v(i) <= v(i-1)) then
                 ierr = error_code

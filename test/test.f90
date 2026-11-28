@@ -96,7 +96,7 @@
                 write(*,*) 'Error initializing ',i,'D interpolator. iflag=',iflag(i)
             end if
         end do
-        stop 1
+        error stop 'linear interpolation test failed: initialization error'
     end if
 
     ! compute max error at interpolation points
@@ -155,6 +155,8 @@
         end if
         write(*,*) ''
     end do
+
+    if (any(errmax >= tol)) error stop ' ** test failed ** : linear interpolation max error exceeds tolerance'
 
     contains
 
