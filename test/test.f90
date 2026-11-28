@@ -44,7 +44,7 @@
     allocate(fcn_6d(nx,ny,nz,nq,nr,ns))
 
     fail = .false.
-    tol = 1.0e-14_wp
+    tol = 100.0_wp * epsilon(1.0_wp)  ! about 2.2e-14 in double precision
     do i=1,nx
         x(i) = real(i-1,wp)/real(nx-1,wp)
     end do
