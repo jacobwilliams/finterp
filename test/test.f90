@@ -46,22 +46,22 @@
     fail = .false.
     tol = 1.0e-14_wp
     do i=1,nx
-        x(i) = dble(i-1)/dble(nx-1)
+        x(i) = real(i-1,wp)/real(nx-1,wp)
     end do
     do j=1,ny
-        y(j) = dble(j-1)/dble(ny-1)
+        y(j) = real(j-1,wp)/real(ny-1,wp)
     end do
     do k=1,nz
-        z(k) = dble(k-1)/dble(nz-1)
+        z(k) = real(k-1,wp)/real(nz-1,wp)
     end do
     do l=1,nq
-        q(l) = dble(l-1)/dble(nq-1)
+        q(l) = real(l-1,wp)/real(nq-1,wp)
     end do
     do m=1,nr
-        r(m) = dble(m-1)/dble(nr-1)
+        r(m) = real(m-1,wp)/real(nr-1,wp)
     end do
     do n=1,ns
-        s(n) = dble(n-1)/dble(ns-1)
+        s(n) = real(n-1,wp)/real(ns-1,wp)
     end do
     do i=1,nx
                         fcn_1d(i) = f1(x(i))
